@@ -172,7 +172,7 @@ export function useAutonomousConversation(config) {
         abortControllerRef.current = null;
         setActiveSpeaker(null);
 
-        const delayMs = Math.max(500, currentConfig.turnDelayMs || 2000);
+        const delayMs = Math.max(100, currentConfig.turnDelayMs ?? 2000);
         scheduleNextTurn(runId, delayMs);
       } catch (err) {
         if (err?.name === 'AbortError' || runId !== runIdRef.current) {
@@ -257,6 +257,14 @@ export function useAutonomousConversation(config) {
     setStatusSynced('paused');
   }, [abortInFlight, clearTimers, setStatusSynced]);
 
+  const skipWait = useCallback(() => {
+    if (statusRef.current !== 'running' || inFlightRef.current) {
+      return;
+    }
+    clearTimers();
+    runNextTurnRef.current?.(runIdRef.current);
+  }, [clearTimers]);
+
   const reset = useCallback(() => {
     runIdRef.current += 1;
     clearTimers();
@@ -297,6 +305,7 @@ export function useAutonomousConversation(config) {
     play,
     pause,
     reset,
+    skipWait,
     clearError: () => setError(null),
   };
 }

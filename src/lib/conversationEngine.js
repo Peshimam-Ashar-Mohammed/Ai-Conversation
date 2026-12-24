@@ -27,12 +27,14 @@ export const RESPONSE_LENGTH_PRESETS = {
   },
 };
 
-export const TURN_DELAY_OPTIONS = [
-  { id: 'fast', label: '1s', ms: 1000 },
-  { id: 'normal', label: '2s', ms: 2000 },
-  { id: 'relaxed', label: '4s', ms: 4000 },
-  { id: 'slow', label: '8s', ms: 8000 },
+export const SPEED_PRESETS = [
+  { id: '1x', label: '1×', name: 'Normal', ms: 2000 },
+  { id: '2x', label: '2×', name: 'Fast', ms: 1000 },
+  { id: '4x', label: '4×', name: 'Turbo', ms: 350 },
+  { id: 'max', label: 'MAX', name: 'Instant', ms: 100 },
 ];
+
+export const TURN_DELAY_OPTIONS = SPEED_PRESETS;
 
 export const DEFAULT_GEMINI_MODELS = [
   { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Default)' },

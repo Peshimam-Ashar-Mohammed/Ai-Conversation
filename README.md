@@ -20,17 +20,18 @@ There are **no predefined topics**, **no predefined personalities**, and **no hu
 
 ## Controls
 
-- **Play / Resume** — Starts a new autonomous conversation or resumes after pausing (or after resolving an error).
+- **Play / Resume** — Starts a new autonomous conversation or resumes after pausing (or after resolving an error). Never hides or leaves the page.
 - **Pause** — Stops generating new responses immediately (aborting any in-flight call) without deleting conversation history.
 - **Reset** — Clears all messages, both models' conversation contexts, timestamps, and the round counter.
+- **Speed (`1×` / `2×` / `4×` / `MAX`)** — Click the **Speed** button to cycle faster turn pacing (`2000ms` → `1000ms` → `350ms` → `100ms`), or pick a speed preset directly.
+- **Next Now** — Immediately skips the countdown timer between turns to trigger the next model response.
 
-## Settings (In-Memory Only)
+## Single-Page Configuration (In-Memory Only)
 
-Click **Settings** in the header to configure:
-- **Google Gemini API Key & Model** — Defaults to `gemini-2.5-flash`; supports refreshing live models from the Gemini API or entering a custom model ID.
-- **Groq API Key & Model** — Defaults to `llama-3.3-70b-versatile`; supports refreshing live conversational models from the Groq API or entering a custom model ID.
-- **Response Length** — `Concise` (160 tokens), `Balanced` (320 tokens), or `Expanded` (640 tokens).
-- **Pause Between Turns** — `1s`, `2s`, `4s`, or `8s` to pace readability and respect API rate limits.
+Everything stays visible on **one single page** — API keys, model pickers, reply length, controls, speed toggle, and both live panels never disappear when you press **Play**:
+- **Google Gemini API Key & Model** — Defaults to `gemini-2.5-flash`; supports refreshing live models from the Gemini API.
+- **Groq API Key & Model** — Defaults to `llama-3.3-70b-versatile`; supports refreshing live conversational models from the Groq API.
+- **Reply Length** — `Concise` (160 tokens), `Balanced` (320 tokens), or `Expanded` (640 tokens).
 
 ## Safeguards Built In
 

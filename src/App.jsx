@@ -7,7 +7,7 @@ import { useAutonomousConversation } from './hooks/useAutonomousConversation';
 import {
   DEFAULT_GEMINI_MODELS,
   DEFAULT_GROQ_MODELS,
-  TURN_DELAY_OPTIONS,
+  SPEED_PRESETS,
 } from './lib/conversationEngine';
 
 export default function App() {
@@ -17,8 +17,10 @@ export default function App() {
   const [geminiModel, setGeminiModel] = useState(DEFAULT_GEMINI_MODELS[0].id);
   const [groqModel, setGroqModel] = useState(DEFAULT_GROQ_MODELS[0].id);
   const [lengthPreset, setLengthPreset] = useState('medium');
-  const [turnDelayMs, setTurnDelayMs] = useState(TURN_DELAY_OPTIONS[1].ms);
-  const [settingsOpen, setSettingsOpen] = useState(true);
+  const [speedId, setSpeedId] = useState('1x');
+
+  const speedPreset =
+    SPEED_PRESETS.find((preset) => preset.id === speedId) || SPEED_PRESETS[0];
 
   const {
     status,
@@ -32,6 +34,7 @@ export default function App() {
     play,
     pause,
     reset,
+    skipWait,
     clearError,
   } = useAutonomousConversation({
     geminiKey,
@@ -39,17 +42,16 @@ export default function App() {
     geminiModel,
     groqModel,
     lengthPreset,
-    turnDelayMs,
+    turnDelayMs: speedPreset.ms,
   });
 
-  const keysConfigured = Boolean(geminiKey.trim() && groqKey.trim());
-
-  const handlePlay = () => {
-    const started = play();
-    if (!started) {
-      setSettingsOpen(true);
-    } else if (settingsOpen) {
-      setSettingsOpen(false);
+  const handleCycleSpeed = () => {
+    const idx = SPEED_PRESETS.findIndex((preset) => preset.id === speedId);
+    const next = SPEED_PRESETS[(idx + 1) % SPEED_PRESETS.length];
+    setSpeedId(next.id);
+    // Also cut short any active wait timer so speeding up feels instant.
+    if (status === 'running' && !activeSpeaker && cooldownSec !== null) {
+      skipWait();
     }
   };
 
@@ -62,26 +64,26 @@ export default function App() {
         cooldownSec={cooldownSec}
         round={round}
         messageCount={messages.length}
-        keysConfigured={keysConfigured}
-        settingsOpen={settingsOpen}
-        onToggleSettings={() => setSettingsOpen((prev) => !prev)}
       />
 
       <ControlsBar
         status={status}
         hasMessages={messages.length > 0}
+        cooldownSec={cooldownSec}
+        activeSpeaker={activeSpeaker}
+        speedPreset={speedPreset}
         contextStats={contextStats}
         error={error}
-        onPlay={handlePlay}
+        onPlay={play}
         onPause={pause}
         onReset={reset}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onCycleSpeed={handleCycleSpeed}
+        onSelectSpeed={setSpeedId}
+        onSkipWait={skipWait}
         onDismissError={clearError}
       />
 
       <SettingsPanel
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
         geminiKey={geminiKey}
         onGeminiKeyChange={setGeminiKey}
         geminiModel={geminiModel}
@@ -92,9 +94,6 @@ export default function App() {
         onGroqModelChange={setGroqModel}
         lengthPreset={lengthPreset}
         onLengthPresetChange={setLengthPreset}
-        turnDelayMs={turnDelayMs}
-        onTurnDelayChange={setTurnDelayMs}
-        isRunning={status === 'running'}
       />
 
       <main className="arena-grid" aria-label="Autonomous conversation panels">

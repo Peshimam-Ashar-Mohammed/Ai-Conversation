@@ -1,31 +1,3 @@
-import { Settings } from 'lucide-react';
-
-function getStatusDisplay(status, activeSpeaker, nextSpeaker, cooldownSec) {
-  if (status === 'running') {
-    if (activeSpeaker === 'gemini') {
-      return { label: 'Gemini is thinking…', tone: 'gemini' };
-    }
-    if (activeSpeaker === 'groq') {
-      return { label: 'Groq is thinking…', tone: 'groq' };
-    }
-    if (cooldownSec !== null && cooldownSec > 0) {
-      const name = nextSpeaker === 'gemini' ? 'Gemini' : 'Groq';
-      return { label: `Next: ${name} in ${cooldownSec}s`, tone: 'running' };
-    }
-    return { label: 'Active', tone: 'running' };
-  }
-
-  if (status === 'paused') {
-    return { label: 'Paused', tone: 'paused' };
-  }
-
-  if (status === 'error') {
-    return { label: 'Stopped (Error)', tone: 'error' };
-  }
-
-  return { label: 'Idle', tone: 'idle' };
-}
-
 export function Header({
   status,
   activeSpeaker,
@@ -33,11 +5,25 @@ export function Header({
   cooldownSec,
   round,
   messageCount,
-  keysConfigured,
-  settingsOpen,
-  onToggleSettings,
 }) {
-  const statusInfo = getStatusDisplay(status, activeSpeaker, nextSpeaker, cooldownSec);
+  let statusInfo = { label: 'Idle', tone: 'idle' };
+
+  if (status === 'running') {
+    if (activeSpeaker === 'gemini') {
+      statusInfo = { label: 'Gemini thinking…', tone: 'gemini' };
+    } else if (activeSpeaker === 'groq') {
+      statusInfo = { label: 'Groq thinking…', tone: 'groq' };
+    } else if (cooldownSec !== null && cooldownSec > 0) {
+      const name = nextSpeaker === 'gemini' ? 'Gemini' : 'Groq';
+      statusInfo = { label: `Next: ${name} in ${cooldownSec}s`, tone: 'running' };
+    } else {
+      statusInfo = { label: 'Active', tone: 'running' };
+    }
+  } else if (status === 'paused') {
+    statusInfo = { label: 'Paused', tone: 'paused' };
+  } else if (status === 'error') {
+    statusInfo = { label: 'Stopped (Error)', tone: 'error' };
+  }
 
   return (
     <header className="app-header">
@@ -53,7 +39,7 @@ export function Header({
       </div>
 
       <div className="header-telemetry">
-        <div className="metric-pill" title="Completed and active exchange rounds">
+        <div className="metric-pill" title="Exchange round counter">
           <span className="metric-label">ROUND</span>
           <span className="metric-value mono">{String(round).padStart(2, '0')}</span>
         </div>
@@ -67,19 +53,6 @@ export function Header({
           <span className="status-dot" aria-hidden="true" />
           <span className="status-text">{statusInfo.label}</span>
         </div>
-
-        <button
-          type="button"
-          className={`icon-btn ${settingsOpen ? 'active' : ''}`}
-          onClick={onToggleSettings}
-          aria-expanded={settingsOpen}
-          aria-label="Toggle API and model settings"
-          title="Settings"
-        >
-          <Settings size={16} />
-          <span className="btn-label-sm">Settings</span>
-          {!keysConfigured && <span className="attention-dot" aria-hidden="true" />}
-        </button>
       </div>
     </header>
   );
