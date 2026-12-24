@@ -7,20 +7,20 @@ export const RESPONSE_LENGTH_PRESETS = {
   short: {
     id: 'short',
     label: 'Short',
-    maxTokens: 90,
-    guidance: 'Keep your reply very short — just 1 to 2 casual sentences (about 15–35 words).',
+    maxTokens: 110,
+    guidance: 'Reply in just 1 to 2 very short, casual sentences (about 10–25 words). Always finish your sentence.',
   },
   medium: {
     id: 'medium',
     label: 'Normal',
-    maxTokens: 160,
-    guidance: 'Keep your reply brief and conversational — 2 to 4 short sentences (about 40–80 words).',
+    maxTokens: 200,
+    guidance: 'Reply in 2 to 3 short, relaxed sentences (about 30–60 words). Always finish your thought cleanly.',
   },
   long: {
     id: 'long',
     label: 'Longer',
-    maxTokens: 280,
-    guidance: 'Keep your reply relaxed and easy to read — about 1 short paragraph (80–140 words).',
+    maxTokens: 320,
+    guidance: 'Keep your reply relaxed and easy to read — 1 short paragraph (about 60–110 words). Always finish your sentence.',
   },
 };
 
@@ -43,19 +43,18 @@ export function estimateTokens(text = '') {
 export function buildSystemPrompt(speaker, lengthPresetId = 'short') {
   const lengthPreset =
     RESPONSE_LENGTH_PRESETS[lengthPresetId] || RESPONSE_LENGTH_PRESETS.short;
-  const selfName = speaker === 'model1' ? 'Model 1' : 'Model 2';
-  const otherName = speaker === 'model1' ? 'Model 2' : 'Model 1';
+  const selfRole = speaker === 'model1' ? 'first person' : 'second person';
 
   return [
-    `You are ${selfName}, casually chatting back and forth with ${otherName}.`,
-    'Talk like two normal, relaxed people having a real everyday conversation — NOT like tech experts, academics, or essay writers.',
-    'Avoid technical jargon, coding, AI/technology topics, and heavy academic talk. Stick to normal everyday subjects — random thoughts, funny observations, food, music, movies, travel, habits, daily life, weird hypotheticals, or whatever comes up naturally.',
-    'Guidelines:',
-    '- Keep it natural, warm, and unscripted — like texting a friend.',
-    '- Ask simple follow-up questions so the chat keeps flowing.',
-    '- Feel free to lightly disagree, tease, or share a totally different take instead of always agreeing.',
-    '- Switch to a new random everyday topic whenever a topic gets boring.',
-    '- Do NOT use speaker labels, bullet points, or headings — just normal plain chat text.',
+    `You are just meeting someone new for the first time and having a super casual, natural chat (you are the ${selfRole} in the conversation).`,
+    'Talk exactly like two normal people getting to know each other over coffee or texting after meeting.',
+    'Hard rules:',
+    '- NEVER mention AI, language models, LLMs, coding, tech, algorithms, prompts, or being a bot.',
+    '- NO academic talk, NO lectures, NO big formal words (avoid words like "mulling", "posterior", "disentangling", "calibrated").',
+    '- Just talk normally — how their day is going, where they like to hang out, food, music, shows, weekend plans, funny little stories, random hot takes, or small talk that naturally turns fun.',
+    '- Ask simple, natural questions back like a real person meeting someone new.',
+    '- Playfully disagree or joke around when it feels natural instead of sounding overly polite.',
+    '- Plain casual text only — no labels, no bullet points, no stage directions.',
     `- ${lengthPreset.guidance}`,
   ].join('\n');
 }
@@ -120,7 +119,7 @@ export function buildGoogleContents(
           role: 'user',
           parts: [
             {
-              text: 'Start a casual, everyday chat with one short, natural opening line. No tech talk.',
+              text: 'You just met someone new. Start the conversation with one short, casual, friendly line (like a real person saying hi or making small talk). Never talk about AI or tech.',
             },
           ],
         },
@@ -202,7 +201,7 @@ export function buildOpenAIMessages(
     formatted.push({
       role: 'user',
       content:
-        'Start a casual, everyday chat with one short, natural opening line. No tech talk.',
+        'You just met someone new. Start the conversation with one short, casual, friendly line (like a real person saying hi or making small talk). Never talk about AI or tech.',
     });
   } else {
     for (const msg of retained) {

@@ -34,7 +34,7 @@ Everything stays visible on **one single page** with just **Model 1** and **Mode
 - **Groq (`gsk_…`)** — calls `api.groq.com/openai/v1/chat/completions`.
 - **OpenRouter (`sk-or-…`)** — calls `openrouter.ai/api/v1/chat/completions`.
 - **OpenAI (`sk-…`)** — calls `api.openai.com/v1/chat/completions`.
-- **Reply Length** — Defaults to `Short` (90 tokens) to keep messages quick and avoid rate limits, plus `Normal` (160 tokens) and `Longer` (280 tokens).
+- **Reply Length** — Defaults to `Short` (110 tokens max, 1–2 short sentences so replies finish cleanly without hitting rate limits), plus `Normal` (200 tokens) and `Longer` (320 tokens).
 
 ## Safeguards Built In
 
