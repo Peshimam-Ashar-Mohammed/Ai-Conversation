@@ -1,207 +1,102 @@
 import { useState } from 'react';
-import { Eye, EyeOff, RefreshCw, ShieldAlert } from 'lucide-react';
-import {
-  DEFAULT_GEMINI_MODELS,
-  DEFAULT_GROQ_MODELS,
-  RESPONSE_LENGTH_PRESETS,
-} from '../lib/conversationEngine';
-import { fetchGeminiModels, fetchGroqModels } from '../lib/apiClients';
+import { Eye, EyeOff, ShieldAlert } from 'lucide-react';
+import { RESPONSE_LENGTH_PRESETS } from '../lib/conversationEngine';
+import { detectProviderFromKey } from '../lib/apiClients';
 
 export function SettingsPanel({
-  geminiKey,
-  onGeminiKeyChange,
-  geminiModel,
-  onGeminiModelChange,
-  groqKey,
-  onGroqKeyChange,
-  groqModel,
-  onGroqModelChange,
+  model1Key,
+  onModel1KeyChange,
+  model2Key,
+  onModel2KeyChange,
   lengthPreset,
   onLengthPresetChange,
 }) {
-  const [showGeminiKey, setShowGeminiKey] = useState(false);
-  const [showGroqKey, setShowGroqKey] = useState(false);
+  const [showKey1, setShowKey1] = useState(false);
+  const [showKey2, setShowKey2] = useState(false);
 
-  const [geminiModels, setGeminiModels] = useState(DEFAULT_GEMINI_MODELS);
-  const [groqModels, setGroqModels] = useState(DEFAULT_GROQ_MODELS);
-
-  const [loadingGeminiModels, setLoadingGeminiModels] = useState(false);
-  const [loadingGroqModels, setLoadingGroqModels] = useState(false);
-
-  const [geminiModelsStatus, setGeminiModelsStatus] = useState('');
-  const [groqModelsStatus, setGroqModelsStatus] = useState('');
-
-  const handleLoadGeminiModels = async () => {
-    setLoadingGeminiModels(true);
-    setGeminiModelsStatus('');
-    try {
-      const live = await fetchGeminiModels(geminiKey);
-      if (live.length > 0) {
-        setGeminiModels(live);
-        if (!live.some((m) => m.id === geminiModel)) {
-          onGeminiModelChange(live[0].id);
-        }
-        setGeminiModelsStatus(`Loaded ${live.length} models.`);
-      } else {
-        setGeminiModelsStatus('No compatible models found.');
-      }
-    } catch (err) {
-      setGeminiModelsStatus(err?.message || 'Failed to load Gemini models.');
-    } finally {
-      setLoadingGeminiModels(false);
-    }
-  };
-
-  const handleLoadGroqModels = async () => {
-    setLoadingGroqModels(true);
-    setGroqModelsStatus('');
-    try {
-      const live = await fetchGroqModels(groqKey);
-      if (live.length > 0) {
-        setGroqModels(live);
-        if (!live.some((m) => m.id === groqModel)) {
-          onGroqModelChange(live[0].id);
-        }
-        setGroqModelsStatus(`Loaded ${live.length} models.`);
-      } else {
-        setGroqModelsStatus('No conversational models found.');
-      }
-    } catch (err) {
-      setGroqModelsStatus(err?.message || 'Failed to load Groq models.');
-    } finally {
-      setLoadingGroqModels(false);
-    }
-  };
-
-  const geminiModelInList = geminiModels.some((m) => m.id === geminiModel);
-  const groqModelInList = groqModels.some((m) => m.id === groqModel);
+  const detected1 = detectProviderFromKey(model1Key);
+  const detected2 = detectProviderFromKey(model2Key);
 
   return (
-    <section className="config-strip" aria-label="Model and API key configuration">
+    <section className="config-strip" aria-label="API key configuration">
       <div className="config-grid">
-        {/* Gemini inline card */}
+        {/* Model 1 */}
         <div className="config-item">
           <div className="config-item-head">
-            <span className="config-label">
-              <span className="panel-indicator gemini" />
-              Gemini Key
-            </span>
+            <label className="config-label" htmlFor="model1-key-input">
+              <span className="panel-indicator model1" />
+              Model 1 API Key
+            </label>
+            {detected1 && (
+              <span
+                className={`detected-tag mono ${
+                  detected1.id === 'unknown' || detected1.id === 'anthropic' ? 'warn' : ''
+                }`}
+              >
+                {detected1.label}
+              </span>
+            )}
+          </div>
+          <div className="secret-input-wrap">
+            <input
+              id="model1-key-input"
+              type={showKey1 ? 'text' : 'password'}
+              value={model1Key}
+              onChange={(e) => onModel1KeyChange(e.target.value)}
+              placeholder="Paste API key (AIza…, AQ.…, gsk_…, sk-…)"
+              autoComplete="off"
+              spellCheck="false"
+            />
             <button
               type="button"
-              className="text-action-btn"
-              onClick={handleLoadGeminiModels}
-              disabled={loadingGeminiModels || !geminiKey.trim()}
-              title="Refresh available Gemini models"
+              className="secret-toggle"
+              onClick={() => setShowKey1((prev) => !prev)}
+              aria-label={showKey1 ? 'Hide Model 1 key' : 'Show Model 1 key'}
             >
-              <RefreshCw size={11} className={loadingGeminiModels ? 'spin' : ''} />
-              <span>{loadingGeminiModels ? 'Loading' : 'Models'}</span>
+              {showKey1 ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
           </div>
-          <div className="config-inputs-row">
-            <div className="secret-input-wrap">
-              <input
-                id="gemini-key-input"
-                type={showGeminiKey ? 'text' : 'password'}
-                value={geminiKey}
-                onChange={(e) => onGeminiKeyChange(e.target.value)}
-                placeholder="Paste Gemini API key"
-                autoComplete="off"
-                spellCheck="false"
-                aria-label="Google Gemini API key"
-              />
-              <button
-                type="button"
-                className="secret-toggle"
-                onClick={() => setShowGeminiKey((prev) => !prev)}
-                aria-label={showGeminiKey ? 'Hide Gemini key' : 'Show Gemini key'}
-              >
-                {showGeminiKey ? <EyeOff size={14} /> : <Eye size={14} />}
-              </button>
-            </div>
-            <select
-              id="gemini-model-select"
-              className="compact-select"
-              value={geminiModelInList ? geminiModel : '__custom__'}
-              onChange={(e) => {
-                if (e.target.value !== '__custom__') {
-                  onGeminiModelChange(e.target.value);
-                }
-              }}
-              aria-label="Gemini model"
-            >
-              {geminiModels.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.id}
-                </option>
-              ))}
-              {!geminiModelInList && <option value="__custom__">{geminiModel}</option>}
-            </select>
-          </div>
-          {geminiModelsStatus && <p className="field-feedback">{geminiModelsStatus}</p>}
         </div>
 
-        {/* Groq inline card */}
+        {/* Model 2 */}
         <div className="config-item">
           <div className="config-item-head">
-            <span className="config-label">
-              <span className="panel-indicator groq" />
-              Groq Key
-            </span>
+            <label className="config-label" htmlFor="model2-key-input">
+              <span className="panel-indicator model2" />
+              Model 2 API Key
+            </label>
+            {detected2 && (
+              <span
+                className={`detected-tag mono ${
+                  detected2.id === 'unknown' || detected2.id === 'anthropic' ? 'warn' : ''
+                }`}
+              >
+                {detected2.label}
+              </span>
+            )}
+          </div>
+          <div className="secret-input-wrap">
+            <input
+              id="model2-key-input"
+              type={showKey2 ? 'text' : 'password'}
+              value={model2Key}
+              onChange={(e) => onModel2KeyChange(e.target.value)}
+              placeholder="Paste API key (gsk_…, AIza…, AQ.…, sk-…)"
+              autoComplete="off"
+              spellCheck="false"
+            />
             <button
               type="button"
-              className="text-action-btn"
-              onClick={handleLoadGroqModels}
-              disabled={loadingGroqModels || !groqKey.trim()}
-              title="Refresh available Groq models"
+              className="secret-toggle"
+              onClick={() => setShowKey2((prev) => !prev)}
+              aria-label={showKey2 ? 'Hide Model 2 key' : 'Show Model 2 key'}
             >
-              <RefreshCw size={11} className={loadingGroqModels ? 'spin' : ''} />
-              <span>{loadingGroqModels ? 'Loading' : 'Models'}</span>
+              {showKey2 ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
           </div>
-          <div className="config-inputs-row">
-            <div className="secret-input-wrap">
-              <input
-                id="groq-key-input"
-                type={showGroqKey ? 'text' : 'password'}
-                value={groqKey}
-                onChange={(e) => onGroqKeyChange(e.target.value)}
-                placeholder="Paste Groq API key (gsk_...)"
-                autoComplete="off"
-                spellCheck="false"
-                aria-label="Groq API key"
-              />
-              <button
-                type="button"
-                className="secret-toggle"
-                onClick={() => setShowGroqKey((prev) => !prev)}
-                aria-label={showGroqKey ? 'Hide Groq key' : 'Show Groq key'}
-              >
-                {showGroqKey ? <EyeOff size={14} /> : <Eye size={14} />}
-              </button>
-            </div>
-            <select
-              id="groq-model-select"
-              className="compact-select"
-              value={groqModelInList ? groqModel : '__custom__'}
-              onChange={(e) => {
-                if (e.target.value !== '__custom__') {
-                  onGroqModelChange(e.target.value);
-                }
-              }}
-              aria-label="Groq model"
-            >
-              {groqModels.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.id}
-                </option>
-              ))}
-              {!groqModelInList && <option value="__custom__">{groqModel}</option>}
-            </select>
-          </div>
-          {groqModelsStatus && <p className="field-feedback">{groqModelsStatus}</p>}
         </div>
 
-        {/* Length picker */}
+        {/* Reply length */}
         <div className="config-item config-length">
           <div className="config-item-head">
             <span className="config-label">Reply Length</span>
@@ -226,7 +121,7 @@ export function SettingsPanel({
       <p className="inline-security-note">
         <ShieldAlert size={13} className="security-icon-sm" />
         <span>
-          <strong>Personal experimentation only:</strong> Keys stay in memory only (never committed or saved to <code>localStorage</code>) and are visible in browser network requests.
+          <strong>Personal experimentation only:</strong> Keys stay in memory only (never committed or saved to <code>localStorage</code>) and are visible in browser network requests. Works with Google (<code>AIza…</code> / <code>AQ.…</code>), Groq (<code>gsk_…</code>), OpenRouter (<code>sk-or-…</code>), and OpenAI (<code>sk-…</code>).
         </span>
       </p>
     </section>

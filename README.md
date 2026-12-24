@@ -11,9 +11,9 @@ No backend. No server. No database. No Cloudflare. No Firebase. No serverless fu
 
 ## How It Works
 
-1. **Gemini** generates the opening message on any subject it chooses.
-2. **Groq** receives Gemini's message and responds.
-3. **Gemini** receives Groq's response and continues.
+1. **Model 1** generates the opening message on any subject it chooses.
+2. **Model 2** receives Model 1's message and responds.
+3. **Model 1** receives Model 2's response and continues.
 4. Both models alternate automatically with full conversational context (trimmed automatically to stay within context limits).
 
 There are **no predefined topics**, **no predefined personalities**, and **no human chat input**.
@@ -26,11 +26,14 @@ There are **no predefined topics**, **no predefined personalities**, and **no hu
 - **Speed (`1×` / `2×` / `4×` / `MAX`)** — Click the **Speed** button to cycle faster turn pacing (`2000ms` → `1000ms` → `350ms` → `100ms`), or pick a speed preset directly.
 - **Next Now** — Immediately skips the countdown timer between turns to trigger the next model response.
 
-## Single-Page Configuration (In-Memory Only)
+## Single-Page API Key Configuration (In-Memory Only)
 
-Everything stays visible on **one single page** — API keys, model pickers, reply length, controls, speed toggle, and both live panels never disappear when you press **Play**:
-- **Google Gemini API Key & Model** — Defaults to `gemini-2.5-flash`; supports refreshing live models from the Gemini API.
-- **Groq API Key & Model** — Defaults to `llama-3.3-70b-versatile`; supports refreshing live conversational models from the Groq API.
+Everything stays visible on **one single page** with just **Model 1** and **Model 2** — no manual model selection required. Each slot automatically detects the provider from the key prefix and picks a working default model:
+- **Google Vertex AI Express Mode (`AQ.…`)** — calls `aiplatform.googleapis.com` (with fallback to `generativelanguage.googleapis.com`).
+- **Google Gemini AI Studio (`AIza…`)** — calls `generativelanguage.googleapis.com` (with fallback to `aiplatform.googleapis.com`).
+- **Groq (`gsk_…`)** — calls `api.groq.com/openai/v1/chat/completions`.
+- **OpenRouter (`sk-or-…`)** — calls `openrouter.ai/api/v1/chat/completions`.
+- **OpenAI (`sk-…`)** — calls `api.openai.com/v1/chat/completions`.
 - **Reply Length** — `Concise` (160 tokens), `Balanced` (320 tokens), or `Expanded` (640 tokens).
 
 ## Safeguards Built In

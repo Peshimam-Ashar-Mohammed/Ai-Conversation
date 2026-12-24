@@ -1,6 +1,6 @@
 /**
- * Autonomous conversation framing, response-length presets, and context window trimming.
- * Intentionally avoids predefined topics, predefined personalities, or human participation.
+ * Autonomous conversation framing, response-length presets, speed presets,
+ * and context window trimming for Model 1 <-> Model 2.
  */
 
 export const RESPONSE_LENGTH_PRESETS = {
@@ -8,21 +8,18 @@ export const RESPONSE_LENGTH_PRESETS = {
     id: 'short',
     label: 'Concise',
     maxTokens: 160,
-    approxWords: '50–100 words',
     guidance: 'Keep your reply concise (around 2–4 sentences, roughly 50–100 words).',
   },
   medium: {
     id: 'medium',
     label: 'Balanced',
     maxTokens: 320,
-    approxWords: '100–200 words',
     guidance: 'Keep your reply moderately concise (around 1–2 short paragraphs, roughly 100–200 words).',
   },
   long: {
     id: 'long',
     label: 'Expanded',
     maxTokens: 640,
-    approxWords: '200–400 words',
     guidance: 'Feel free to develop your thoughts in depth (roughly 200–400 words).',
   },
 };
@@ -32,22 +29,6 @@ export const SPEED_PRESETS = [
   { id: '2x', label: '2×', name: 'Fast', ms: 1000 },
   { id: '4x', label: '4×', name: 'Turbo', ms: 350 },
   { id: 'max', label: 'MAX', name: 'Instant', ms: 100 },
-];
-
-export const TURN_DELAY_OPTIONS = SPEED_PRESETS;
-
-export const DEFAULT_GEMINI_MODELS = [
-  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Default)' },
-  { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite' },
-  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
-  { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
-];
-
-export const DEFAULT_GROQ_MODELS = [
-  { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B Versatile (Default)' },
-  { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B Instant' },
-  { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B' },
-  { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B' },
 ];
 
 export const CONTEXT_LIMITS = {
@@ -62,11 +43,11 @@ export function estimateTokens(text = '') {
 export function buildSystemPrompt(speaker, lengthPresetId = 'medium') {
   const lengthPreset =
     RESPONSE_LENGTH_PRESETS[lengthPresetId] || RESPONSE_LENGTH_PRESETS.medium;
-  const selfName = speaker === 'gemini' ? 'Google Gemini' : 'Groq';
-  const otherName = speaker === 'gemini' ? 'Groq' : 'Google Gemini';
+  const selfName = speaker === 'model1' ? 'Model 1' : 'Model 2';
+  const otherName = speaker === 'model1' ? 'Model 2' : 'Model 1';
 
   return [
-    `You are ${selfName}, engaged in an ongoing, autonomous one-on-one conversation directly with another AI model (${otherName}).`,
+    `You are ${selfName}, engaged in an ongoing, autonomous one-on-one conversation directly with another AI (${otherName}).`,
     'There is no human user participating in this conversation. Speak directly to the other AI.',
     'You have complete freedom over the subject matter. Choose whatever you genuinely find worth exploring.',
     'Guidelines:',
@@ -81,7 +62,6 @@ export function buildSystemPrompt(speaker, lengthPresetId = 'medium') {
 
 /**
  * Trims older messages to remain within both message-count and estimated token budgets.
- * Returns the retained slice plus how many earlier messages were omitted from context.
  */
 export function trimConversationHistory(
   messages,
@@ -118,10 +98,15 @@ export function trimConversationHistory(
 }
 
 /**
- * Converts shared message history into Gemini REST API `contents` format.
- * Gemini requires `contents` to be non-empty, start with `user`, and alternate roles.
+ * Converts shared message history into Google Gemini / Vertex AI `contents` format.
+ * Requires non-empty `contents`, starting with `user`, with alternating roles.
  */
-export function buildGeminiContents(messages, maxMessages, maxEstimatedTokens) {
+export function buildGoogleContents(
+  speaker,
+  messages,
+  maxMessages,
+  maxEstimatedTokens
+) {
   const { retained, droppedCount, estimatedTokens } = trimConversationHistory(
     messages,
     maxMessages,
@@ -148,7 +133,7 @@ export function buildGeminiContents(messages, maxMessages, maxEstimatedTokens) {
   const contents = [];
 
   for (const msg of retained) {
-    const role = msg.speaker === 'gemini' ? 'model' : 'user';
+    const role = msg.speaker === speaker ? 'model' : 'user';
     const prev = contents[contents.length - 1];
 
     if (prev && prev.role === role) {
@@ -161,7 +146,6 @@ export function buildGeminiContents(messages, maxMessages, maxEstimatedTokens) {
     }
   }
 
-  // Gemini expects the conversation payload to start with a `user` turn.
   if (contents[0].role !== 'user') {
     contents.unshift({
       role: 'user',
@@ -176,7 +160,6 @@ export function buildGeminiContents(messages, maxMessages, maxEstimatedTokens) {
     });
   }
 
-  // Ensure the final turn passed to Gemini is from the other model (`user`).
   if (contents[contents.length - 1].role !== 'user') {
     contents.push({
       role: 'user',
@@ -188,9 +171,11 @@ export function buildGeminiContents(messages, maxMessages, maxEstimatedTokens) {
 }
 
 /**
- * Converts shared message history into OpenAI-compatible Groq `messages` format.
+ * Converts shared message history into OpenAI-compatible `messages` format
+ * (used by Groq, OpenRouter, and OpenAI).
  */
-export function buildGroqMessages(
+export function buildOpenAIMessages(
+  speaker,
   messages,
   lengthPresetId,
   maxMessages,
@@ -202,7 +187,7 @@ export function buildGroqMessages(
     maxEstimatedTokens
   );
 
-  const systemPrompt = buildSystemPrompt('groq', lengthPresetId);
+  const systemPrompt = buildSystemPrompt(speaker, lengthPresetId);
   const formatted = [
     {
       role: 'system',
@@ -213,17 +198,25 @@ export function buildGroqMessages(
     },
   ];
 
-  for (const msg of retained) {
-    const role = msg.speaker === 'groq' ? 'assistant' : 'user';
-    const prev = formatted[formatted.length - 1];
+  if (retained.length === 0) {
+    formatted.push({
+      role: 'user',
+      content:
+        'Begin the conversation with your opening message on whatever subject interests you right now.',
+    });
+  } else {
+    for (const msg of retained) {
+      const role = msg.speaker === speaker ? 'assistant' : 'user';
+      const prev = formatted[formatted.length - 1];
 
-    if (prev && prev.role === role) {
-      prev.content += `\n\n${msg.text}`;
-    } else {
-      formatted.push({
-        role,
-        content: msg.text,
-      });
+      if (prev && prev.role === role) {
+        prev.content += `\n\n${msg.text}`;
+      } else {
+        formatted.push({
+          role,
+          content: msg.text,
+        });
+      }
     }
   }
 

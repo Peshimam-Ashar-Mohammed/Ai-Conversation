@@ -115,7 +115,7 @@ export function ControlsBar({
             </span>
           ) : (
             <span className="context-note muted">
-              Single-page · Keys in memory only
+              Auto-detects API key · Single page
             </span>
           )}
         </div>
@@ -137,9 +137,9 @@ export function ControlsBar({
                   ? 'Model Unavailable'
                   : 'Conversation Halted'}
               </span>
-              {error.provider && (
-                <span className={`provider-chip ${error.provider}`}>
-                  {error.provider === 'gemini' ? 'Gemini' : 'Groq'}
+              {error.slot && (
+                <span className={`provider-chip ${error.slot}`}>
+                  {error.slot === 'model1' ? 'Model 1' : 'Model 2'}
                 </span>
               )}
             </div>

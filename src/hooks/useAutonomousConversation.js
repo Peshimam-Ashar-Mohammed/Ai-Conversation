@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { generateGeminiTurn, generateGroqTurn } from '../lib/apiClients';
+import { generateTurn } from '../lib/apiClients';
 import { estimateTokens } from '../lib/conversationEngine';
 
 function createMessageId() {
@@ -10,15 +10,15 @@ function createMessageId() {
 }
 
 /**
- * Orchestrates autonomous alternating turns between Google Gemini and Groq.
- * Uses an in-flight mutex, run generation ID, and AbortController to guarantee
- * zero duplicate simultaneous API calls and clean Pause/Reset behavior.
+ * Orchestrates autonomous alternating turns between Model 1 and Model 2.
+ * Uses an in-flight mutex, run generation ID, and AbortController to prevent
+ * duplicate simultaneous requests and handle Pause/Reset/Skip cleanly.
  */
 export function useAutonomousConversation(config) {
   const [status, setStatus] = useState('idle'); // 'idle' | 'running' | 'paused' | 'error'
   const [messages, setMessages] = useState([]);
   const [activeSpeaker, setActiveSpeaker] = useState(null);
-  const [nextSpeaker, setNextSpeaker] = useState('gemini');
+  const [nextSpeaker, setNextSpeaker] = useState('model1');
   const [cooldownSec, setCooldownSec] = useState(null);
   const [error, setError] = useState(null);
   const [contextStats, setContextStats] = useState({
@@ -33,7 +33,7 @@ export function useAutonomousConversation(config) {
   const timerRef = useRef(null);
   const countdownIntervalRef = useRef(null);
   const messagesRef = useRef([]);
-  const nextSpeakerRef = useRef('gemini');
+  const nextSpeakerRef = useRef('model1');
   const configRef = useRef(config);
 
   useEffect(() => {
@@ -81,7 +81,7 @@ export function useAutonomousConversation(config) {
         }
         const remaining = Math.max(0, targetTime - Date.now());
         setCooldownSec(remaining > 0 ? Math.ceil(remaining / 1000) : null);
-      }, 200);
+      }, 150);
 
       timerRef.current = window.setTimeout(() => {
         clearTimers();
@@ -95,7 +95,6 @@ export function useAutonomousConversation(config) {
 
   const runNextTurn = useCallback(
     async (runId) => {
-      // Strictly prevent duplicate simultaneous requests or stale loops.
       if (
         statusRef.current !== 'running' ||
         runId !== runIdRef.current ||
@@ -107,8 +106,8 @@ export function useAutonomousConversation(config) {
       const speaker = nextSpeakerRef.current;
       const currentConfig = configRef.current;
       const historySnapshot = messagesRef.current;
-      const modelUsed =
-        speaker === 'gemini' ? currentConfig.geminiModel : currentConfig.groqModel;
+      const apiKey =
+        speaker === 'model1' ? currentConfig.model1Key : currentConfig.model2Key;
 
       inFlightRef.current = true;
       setActiveSpeaker(speaker);
@@ -119,24 +118,14 @@ export function useAutonomousConversation(config) {
       abortControllerRef.current = controller;
 
       try {
-        const result =
-          speaker === 'gemini'
-            ? await generateGeminiTurn({
-                apiKey: currentConfig.geminiKey,
-                model: currentConfig.geminiModel,
-                history: historySnapshot,
-                lengthPresetId: currentConfig.lengthPreset,
-                signal: controller.signal,
-              })
-            : await generateGroqTurn({
-                apiKey: currentConfig.groqKey,
-                model: currentConfig.groqModel,
-                history: historySnapshot,
-                lengthPresetId: currentConfig.lengthPreset,
-                signal: controller.signal,
-              });
+        const result = await generateTurn({
+          slot: speaker,
+          apiKey,
+          history: historySnapshot,
+          lengthPresetId: currentConfig.lengthPreset,
+          signal: controller.signal,
+        });
 
-        // Ignore response if user paused, reset, or triggered another cycle mid-flight.
         if (statusRef.current !== 'running' || runId !== runIdRef.current) {
           return;
         }
@@ -150,9 +139,9 @@ export function useAutonomousConversation(config) {
           text: result.text,
           timestamp: Date.now(),
           round: turnRound,
-          model: modelUsed,
           tokensEstimate: estimateTokens(result.text),
           usageTokens: result.usageTokens,
+          providerLabel: result.providerLabel,
         };
 
         const updatedHistory = [...historySnapshot, newMessage];
@@ -164,7 +153,7 @@ export function useAutonomousConversation(config) {
           estimatedTokens: result.estimatedContextTokens || 0,
         });
 
-        const followingSpeaker = speaker === 'gemini' ? 'groq' : 'gemini';
+        const followingSpeaker = speaker === 'model1' ? 'model2' : 'model1';
         nextSpeakerRef.current = followingSpeaker;
         setNextSpeaker(followingSpeaker);
 
@@ -185,7 +174,8 @@ export function useAutonomousConversation(config) {
         clearTimers();
 
         setError({
-          provider: err?.provider || speaker,
+          slot: err?.slot || speaker,
+          provider: err?.provider || null,
           message: err?.message || 'An unexpected error stopped the conversation.',
           kind: err?.kind || 'api',
           status: err?.status ?? null,
@@ -194,7 +184,11 @@ export function useAutonomousConversation(config) {
         });
         setStatusSynced('error');
       } finally {
-        if (runId === runIdRef.current && inFlightRef.current && statusRef.current !== 'running') {
+        if (
+          runId === runIdRef.current &&
+          inFlightRef.current &&
+          statusRef.current !== 'running'
+        ) {
           inFlightRef.current = false;
           setActiveSpeaker(null);
         }
@@ -210,13 +204,14 @@ export function useAutonomousConversation(config) {
   const play = useCallback(() => {
     const currentConfig = configRef.current;
     const missing = [];
-    if (!currentConfig.geminiKey.trim()) missing.push('Google Gemini');
-    if (!currentConfig.groqKey.trim()) missing.push('Groq');
+    if (!currentConfig.model1Key.trim()) missing.push('Model 1');
+    if (!currentConfig.model2Key.trim()) missing.push('Model 2');
 
     if (missing.length > 0) {
       setError({
-        provider: missing.length === 1 && missing[0] === 'Groq' ? 'groq' : 'gemini',
-        message: `Enter your ${missing.join(' and ')} API key${missing.length > 1 ? 's' : ''} in Settings before starting.`,
+        slot: missing.length === 1 && missing[0] === 'Model 2' ? 'model2' : 'model1',
+        provider: null,
+        message: `Enter an API key for ${missing.join(' and ')} before starting.`,
         kind: 'auth',
         status: null,
         retryAfterSec: null,
@@ -239,7 +234,6 @@ export function useAutonomousConversation(config) {
     runIdRef.current = nextRunId;
     setStatusSynced('running');
 
-    // Start immediately on Play / Resume.
     runNextTurnRef.current?.(nextRunId);
     return true;
   }, [abortInFlight, clearTimers, setStatusSynced]);
@@ -272,11 +266,11 @@ export function useAutonomousConversation(config) {
     inFlightRef.current = false;
 
     messagesRef.current = [];
-    nextSpeakerRef.current = 'gemini';
+    nextSpeakerRef.current = 'model1';
 
     setMessages([]);
     setActiveSpeaker(null);
-    setNextSpeaker('gemini');
+    setNextSpeaker('model1');
     setError(null);
     setContextStats({ droppedCount: 0, estimatedTokens: 0 });
     setStatusSynced('idle');

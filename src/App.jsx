@@ -4,18 +4,12 @@ import { ControlsBar } from './components/ControlsBar';
 import { SettingsPanel } from './components/SettingsPanel';
 import { MindPanel } from './components/MindPanel';
 import { useAutonomousConversation } from './hooks/useAutonomousConversation';
-import {
-  DEFAULT_GEMINI_MODELS,
-  DEFAULT_GROQ_MODELS,
-  SPEED_PRESETS,
-} from './lib/conversationEngine';
+import { SPEED_PRESETS } from './lib/conversationEngine';
 
 export default function App() {
   // Strictly in-memory only — never hardcoded, committed, or persisted to localStorage/sessionStorage.
-  const [geminiKey, setGeminiKey] = useState('');
-  const [groqKey, setGroqKey] = useState('');
-  const [geminiModel, setGeminiModel] = useState(DEFAULT_GEMINI_MODELS[0].id);
-  const [groqModel, setGroqModel] = useState(DEFAULT_GROQ_MODELS[0].id);
+  const [model1Key, setModel1Key] = useState('');
+  const [model2Key, setModel2Key] = useState('');
   const [lengthPreset, setLengthPreset] = useState('medium');
   const [speedId, setSpeedId] = useState('1x');
 
@@ -37,10 +31,8 @@ export default function App() {
     skipWait,
     clearError,
   } = useAutonomousConversation({
-    geminiKey,
-    groqKey,
-    geminiModel,
-    groqModel,
+    model1Key,
+    model2Key,
     lengthPreset,
     turnDelayMs: speedPreset.ms,
   });
@@ -49,7 +41,6 @@ export default function App() {
     const idx = SPEED_PRESETS.findIndex((preset) => preset.id === speedId);
     const next = SPEED_PRESETS[(idx + 1) % SPEED_PRESETS.length];
     setSpeedId(next.id);
-    // Also cut short any active wait timer so speeding up feels instant.
     if (status === 'running' && !activeSpeaker && cooldownSec !== null) {
       skipWait();
     }
@@ -84,41 +75,35 @@ export default function App() {
       />
 
       <SettingsPanel
-        geminiKey={geminiKey}
-        onGeminiKeyChange={setGeminiKey}
-        geminiModel={geminiModel}
-        onGeminiModelChange={setGeminiModel}
-        groqKey={groqKey}
-        onGroqKeyChange={setGroqKey}
-        groqModel={groqModel}
-        onGroqModelChange={setGroqModel}
+        model1Key={model1Key}
+        onModel1KeyChange={setModel1Key}
+        model2Key={model2Key}
+        onModel2KeyChange={setModel2Key}
         lengthPreset={lengthPreset}
         onLengthPresetChange={setLengthPreset}
       />
 
       <main className="arena-grid" aria-label="Autonomous conversation panels">
         <MindPanel
-          provider="gemini"
-          name="Gemini"
-          subtitle="LEFT"
-          model={geminiModel}
+          slot="model1"
+          name="Model 1"
+          side="LEFT"
           messages={messages}
-          isThinking={activeSpeaker === 'gemini'}
-          isNextUp={nextSpeaker === 'gemini'}
+          isThinking={activeSpeaker === 'model1'}
+          isNextUp={nextSpeaker === 'model1'}
           status={status}
-          hasKey={Boolean(geminiKey.trim())}
+          hasKey={Boolean(model1Key.trim())}
         />
 
         <MindPanel
-          provider="groq"
-          name="Groq"
-          subtitle="RIGHT"
-          model={groqModel}
+          slot="model2"
+          name="Model 2"
+          side="RIGHT"
           messages={messages}
-          isThinking={activeSpeaker === 'groq'}
-          isNextUp={nextSpeaker === 'groq'}
+          isThinking={activeSpeaker === 'model2'}
+          isNextUp={nextSpeaker === 'model2'}
           status={status}
-          hasKey={Boolean(groqKey.trim())}
+          hasKey={Boolean(model2Key.trim())}
         />
       </main>
     </div>

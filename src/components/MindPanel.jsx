@@ -16,10 +16,9 @@ function renderMessageBody(text) {
 }
 
 export function MindPanel({
-  provider, // 'gemini' | 'groq'
+  slot, // 'model1' | 'model2'
   name,
-  subtitle,
-  model,
+  side,
   messages,
   isThinking,
   isNextUp,
@@ -27,8 +26,7 @@ export function MindPanel({
   hasKey,
 }) {
   const feedRef = useRef(null);
-
-  const ownMessages = messages.filter((m) => m.speaker === provider);
+  const ownMessages = messages.filter((m) => m.speaker === slot);
 
   useEffect(() => {
     const el = feedRef.current;
@@ -41,26 +39,21 @@ export function MindPanel({
 
   return (
     <article
-      className={`mind-panel mind-${provider} ${isThinking ? 'is-thinking' : ''}`}
+      className={`mind-panel mind-${slot} ${isThinking ? 'is-thinking' : ''}`}
       aria-label={`${name} panel`}
     >
       <header className="panel-header">
         <div className="panel-identity">
-          <span className={`panel-indicator ${provider}`} aria-hidden="true" />
-          <div>
-            <div className="panel-title-row">
-              <h2>{name}</h2>
-              <span className="panel-side-tag mono">{subtitle}</span>
-            </div>
-            <div className="panel-model mono" title={model}>
-              {model || 'No model selected'}
-            </div>
+          <span className={`panel-indicator ${slot}`} aria-hidden="true" />
+          <div className="panel-title-row">
+            <h2>{name}</h2>
+            <span className="panel-side-tag mono">{side}</span>
           </div>
         </div>
 
         <div className="panel-meta">
           {isThinking ? (
-            <span className={`panel-live-badge ${provider}`}>
+            <span className={`panel-live-badge ${slot}`}>
               <span className="pulse-dot" />
               Responding
             </span>
@@ -77,24 +70,24 @@ export function MindPanel({
       <div className="panel-feed" ref={feedRef}>
         {ownMessages.length === 0 && !isThinking ? (
           <div className="panel-empty">
-            <div className={`empty-orb ${provider}`} aria-hidden="true" />
+            <div className={`empty-orb ${slot}`} aria-hidden="true" />
             <p className="empty-title">
               {status === 'idle'
-                ? provider === 'gemini'
+                ? slot === 'model1'
                   ? 'Awaiting launch to open the dialogue'
-                  : 'Awaiting Gemini’s opening message'
+                  : 'Awaiting Model 1’s opening message'
                 : 'No messages yet'}
             </p>
             <p className="empty-hint">
               {hasKey
-                ? 'Press Play to let both models converse autonomously.'
-                : 'Add your API key in Settings to enable this mind.'}
+                ? 'Press Play to start the conversation.'
+                : 'Paste any supported API key above to enable this slot.'}
             </p>
           </div>
         ) : (
           <>
             {ownMessages.map((msg) => (
-              <div key={msg.id} className={`message-card msg-${provider}`}>
+              <div key={msg.id} className={`message-card msg-${slot}`}>
                 <div className="message-meta mono">
                   <span className="message-round">Round {msg.round}</span>
                   <span className="message-dot" aria-hidden="true">·</span>
@@ -113,7 +106,7 @@ export function MindPanel({
             ))}
 
             {isThinking && (
-              <div className={`message-card thinking-card msg-${provider}`} aria-live="polite">
+              <div className={`message-card thinking-card msg-${slot}`} aria-live="polite">
                 <div className="thinking-row">
                   <div className="typing-dots" aria-hidden="true">
                     <span />

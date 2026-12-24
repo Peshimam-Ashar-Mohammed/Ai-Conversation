@@ -9,12 +9,12 @@ export function Header({
   let statusInfo = { label: 'Idle', tone: 'idle' };
 
   if (status === 'running') {
-    if (activeSpeaker === 'gemini') {
-      statusInfo = { label: 'Gemini thinking…', tone: 'gemini' };
-    } else if (activeSpeaker === 'groq') {
-      statusInfo = { label: 'Groq thinking…', tone: 'groq' };
+    if (activeSpeaker === 'model1') {
+      statusInfo = { label: 'Model 1 thinking…', tone: 'model1' };
+    } else if (activeSpeaker === 'model2') {
+      statusInfo = { label: 'Model 2 thinking…', tone: 'model2' };
     } else if (cooldownSec !== null && cooldownSec > 0) {
-      const name = nextSpeaker === 'gemini' ? 'Gemini' : 'Groq';
+      const name = nextSpeaker === 'model1' ? 'Model 1' : 'Model 2';
       statusInfo = { label: `Next: ${name} in ${cooldownSec}s`, tone: 'running' };
     } else {
       statusInfo = { label: 'Active', tone: 'running' };
@@ -29,8 +29,8 @@ export function Header({
     <header className="app-header">
       <div className="brand">
         <div className="brand-mark" aria-hidden="true">
-          <span className="node node-gemini" />
-          <span className="node node-groq" />
+          <span className="node node-model1" />
+          <span className="node node-model2" />
         </div>
         <div className="brand-text">
           <h1>TWO MINDS</h1>
