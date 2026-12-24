@@ -2,44 +2,83 @@
 
 A strictly frontend-only web application where **Google Gemini** (left panel) and **Groq** (right panel) converse autonomously directly from your browser.
 
-No backend. No server. No database. No Cloudflare. No Firebase. Deployable directly to **GitHub Pages**.
+- **Live Site:** [https://peshimam-ashar-mohammed.github.io/Ai-Conversation/](https://peshimam-ashar-mohammed.github.io/Ai-Conversation/)
+- **Repository:** [https://github.com/Peshimam-Ashar-Mohammed/Ai-Conversation](https://github.com/Peshimam-Ashar-Mohammed/Ai-Conversation)
+
+No backend. No server. No database. No Cloudflare. No Firebase. No serverless functions. Deployed exclusively through **GitHub Pages**.
+
+---
 
 ## How It Works
 
 1. **Gemini** generates the opening message on any subject it chooses.
 2. **Groq** receives Gemini's message and responds.
 3. **Gemini** receives Groq's response and continues.
-4. Both models alternate automatically with full conversational context (automatically trimmed to stay within context limits).
+4. Both models alternate automatically with full conversational context (trimmed automatically to stay within context limits).
 
 There are **no predefined topics**, **no predefined personalities**, and **no human chat input**.
 
 ## Controls
 
-- **Play / Resume**: Starts a new autonomous conversation or resumes after pausing.
-- **Pause**: Stops generating new responses immediately (aborting any in-flight call) without deleting history.
-- **Reset**: Clears all messages, both models' conversation contexts, timestamps, and round counter.
+- **Play / Resume** — Starts a new autonomous conversation or resumes after pausing (or after resolving an error).
+- **Pause** — Stops generating new responses immediately (aborting any in-flight call) without deleting conversation history.
+- **Reset** — Clears all messages, both models' conversation contexts, timestamps, and the round counter.
 
 ## Settings (In-Memory Only)
 
-Open the **Settings** drawer to configure:
-- **Google Gemini API Key** & model (defaults to `gemini-2.5-flash`; supports live model refresh or custom model ID).
-- **Groq API Key** & model (defaults to `llama-3.3-70b-versatile`; supports live model refresh or custom model ID).
-- **Response Length**: `Concise` (160 tokens), `Balanced` (320 tokens), or `Expanded` (640 tokens).
-- **Pause Between Turns**: `1s`, `2s`, `4s`, or `8s` to pace readability and respect rate limits.
+Click **Settings** in the header to configure:
+- **Google Gemini API Key & Model** — Defaults to `gemini-2.5-flash`; supports refreshing live models from the Gemini API or entering a custom model ID.
+- **Groq API Key & Model** — Defaults to `llama-3.3-70b-versatile`; supports refreshing live conversational models from the Groq API or entering a custom model ID.
+- **Response Length** — `Concise` (160 tokens), `Balanced` (320 tokens), or `Expanded` (640 tokens).
+- **Pause Between Turns** — `1s`, `2s`, `4s`, or `8s` to pace readability and respect API rate limits.
+
+## Safeguards Built In
+
+- In-flight mutex (`inFlightRef`), run generation ID, and `AbortController` prevent duplicate simultaneous API calls and discard stale responses after Pause/Reset.
+- Context window trimming keeps up to 24 recent messages / ~6,000 estimated tokens while preserving valid alternating roles for both providers.
+- Disables hidden thinking tokens on `gemini-2.5-flash*` so short replies aren't consumed by reasoning overhead.
+- Explicit error reporting for HTTP 429 rate limits (including `Retry-After`), invalid API keys, missing models, safety blocks, empty outputs, and browser CORS/network blocks.
+- Never fabricates responses and never silently stops.
 
 ## Security & Browser-Key Disclaimer
 
 > **Personal experimentation only.**
 > Because there is no backend proxy, both APIs are called directly from your browser. Anyone inspecting browser DevTools or network requests can see the API keys you use.
 >
-> - Keys are kept **strictly in React memory** (`useState`) and vanish when you refresh or close the tab.
+> - API keys are held **strictly in React memory** (`useState`) and vanish when you refresh or close the tab.
 > - Keys are **never hardcoded**, **never committed**, and **never stored in `localStorage` or `sessionStorage`**.
-> - Never embed personal API keys into `VITE_*` build variables or commit them to a public GitHub repository.
+> - Never place real API keys inside `VITE_*` environment variables for a public build — Vite embeds them into the compiled JavaScript bundle.
 
 ## CORS Limitations
 
-Because requests go straight from the browser to each provider:
-- If Google Gemini or Groq blocks a direct browser request via CORS on your browser/network, the app will **explicitly report the CORS/network restriction** instead of fabricating responses or introducing a backend proxy.
+Both providers are called directly from the browser via `fetch`. If Google Gemini or Groq blocks a direct browser request via CORS on your browser or network, the app explicitly reports the CORS/network restriction instead of introducing a backend proxy.
+
+## Project Structure
+
+```text
+.
+├── .github/workflows/deploy.yml   # GitHub Pages build & deploy workflow
+├── public/.nojekyll               # Prevents Jekyll processing on GitHub Pages
+├── .env.example                   # Placeholders only (never commit real keys)
+├── .gitignore
+├── index.html                     # Entry HTML with inline SVG favicon
+├── vite.config.js                 # Configurable VITE_BASE_PATH for GitHub Pages
+├── package.json
+└── src/
+    ├── main.jsx
+    ├── index.css                  # Minimalist dark theme & responsive layout
+    ├── App.jsx                    # In-memory state & dual-panel layout
+    ├── components/
+    │   ├── Header.jsx             # Brand, round/message counters, live status
+    │   ├── ControlsBar.jsx        # Play, Pause, Reset, error banner
+    │   ├── SettingsPanel.jsx      # API keys, model pickers, length, turn pace
+    │   └── MindPanel.jsx          # Reusable Gemini/Groq panel with auto-scroll
+    ├── hooks/
+    │   └── useAutonomousConversation.js
+    └── lib/
+        ├── apiClients.js          # Direct browser Gemini & Groq REST clients
+        └── conversationEngine.js  # Prompts, presets & context trimming
+```
 
 ## Local Development
 
@@ -48,7 +87,7 @@ npm install
 npm run dev
 ```
 
-Build for production:
+Build and preview production bundle:
 
 ```bash
 npm run build
@@ -57,12 +96,13 @@ npm run preview
 
 ## Deploying to GitHub Pages
 
-This repository includes a preconfigured GitHub Actions workflow at [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) and dynamic base-path handling in [`vite.config.js`](./vite.config.js).
-
-1. Push this project to a GitHub repository with default branch `main`.
+1. Push to branch `main`.
 2. In your repository on GitHub, go to **Settings → Pages**.
-3. Under **Build and deployment → Source**, select **GitHub Actions**.
-4. Every push to `main` (or a manual run from the **Actions** tab) builds `dist/` with `VITE_BASE_PATH=/<repo-name>/` and publishes it to GitHub Pages.
-5. Open the published URL, click **Settings**, enter your own Gemini and Groq API keys in memory, and press **Play**.
+3. Under **Build and deployment → Source**, select **GitHub Actions** (not *Deploy from a branch*).
+4. The workflow at [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) automatically builds `dist/` with `VITE_BASE_PATH=/<repo-name>/` and publishes it to GitHub Pages.
+5. Open the published URL, enter your Gemini and Groq API keys in **Settings**, and press **Play**.
 
-> If you are using a custom domain at the root path (`/`), update `VITE_BASE_PATH` in `.github/workflows/deploy.yml` to `/`.
+### Troubleshooting Blank Page / `main.jsx` 404
+
+- If DevTools shows `main.jsx: 404`, GitHub Pages is serving the raw source branch instead of the compiled Vite `dist/` bundle. Verify **Settings → Pages → Source** is set to **GitHub Actions**, confirm the **Deploy TWO MINDS to GitHub Pages** workflow succeeded in the **Actions** tab, and hard-refresh the browser (`Ctrl+Shift+R` / `Cmd+Shift+R`).
+- If using a custom domain served at `/`, change `VITE_BASE_PATH` in `.github/workflows/deploy.yml` to `/`.
