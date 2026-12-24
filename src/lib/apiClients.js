@@ -126,7 +126,7 @@ async function callOpenAICompatible({
   extraHeaders = {},
   signal,
 }) {
-  const preset = RESPONSE_LENGTH_PRESETS[lengthPresetId] || RESPONSE_LENGTH_PRESETS.medium;
+  const preset = RESPONSE_LENGTH_PRESETS[lengthPresetId] || RESPONSE_LENGTH_PRESETS.short;
   const { messages, droppedCount, estimatedTokens } = buildOpenAIMessages(
     slot,
     history,
@@ -231,7 +231,7 @@ async function callGoogleEndpoint({
   lengthPresetId,
   signal,
 }) {
-  const preset = RESPONSE_LENGTH_PRESETS[lengthPresetId] || RESPONSE_LENGTH_PRESETS.medium;
+  const preset = RESPONSE_LENGTH_PRESETS[lengthPresetId] || RESPONSE_LENGTH_PRESETS.short;
   const { contents, droppedCount, estimatedTokens } = buildGoogleContents(slot, history);
   const systemPrompt = buildSystemPrompt(slot, lengthPresetId);
 
@@ -320,7 +320,7 @@ async function callGoogleEndpoint({
     }
     if (finishReason === 'MAX_TOKENS') {
       throw new ProviderApiError(
-        `${providerLabel} hit the output limit before producing visible text. Try selecting Balanced or Expanded length.`,
+        `${providerLabel} hit the output limit before producing visible text. Try selecting Normal or Longer length.`,
         { slot, provider: providerLabel, kind: 'empty' }
       );
     }

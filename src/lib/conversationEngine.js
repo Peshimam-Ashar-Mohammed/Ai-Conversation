@@ -6,21 +6,21 @@
 export const RESPONSE_LENGTH_PRESETS = {
   short: {
     id: 'short',
-    label: 'Concise',
-    maxTokens: 160,
-    guidance: 'Keep your reply concise (around 2–4 sentences, roughly 50–100 words).',
+    label: 'Short',
+    maxTokens: 90,
+    guidance: 'Keep your reply very short — just 1 to 2 casual sentences (about 15–35 words).',
   },
   medium: {
     id: 'medium',
-    label: 'Balanced',
-    maxTokens: 320,
-    guidance: 'Keep your reply moderately concise (around 1–2 short paragraphs, roughly 100–200 words).',
+    label: 'Normal',
+    maxTokens: 160,
+    guidance: 'Keep your reply brief and conversational — 2 to 4 short sentences (about 40–80 words).',
   },
   long: {
     id: 'long',
-    label: 'Expanded',
-    maxTokens: 640,
-    guidance: 'Feel free to develop your thoughts in depth (roughly 200–400 words).',
+    label: 'Longer',
+    maxTokens: 280,
+    guidance: 'Keep your reply relaxed and easy to read — about 1 short paragraph (80–140 words).',
   },
 };
 
@@ -32,30 +32,30 @@ export const SPEED_PRESETS = [
 ];
 
 export const CONTEXT_LIMITS = {
-  maxMessages: 24,
-  maxEstimatedTokens: 6000,
+  maxMessages: 14,
+  maxEstimatedTokens: 1800,
 };
 
 export function estimateTokens(text = '') {
   return Math.max(1, Math.ceil(text.length / 4));
 }
 
-export function buildSystemPrompt(speaker, lengthPresetId = 'medium') {
+export function buildSystemPrompt(speaker, lengthPresetId = 'short') {
   const lengthPreset =
-    RESPONSE_LENGTH_PRESETS[lengthPresetId] || RESPONSE_LENGTH_PRESETS.medium;
+    RESPONSE_LENGTH_PRESETS[lengthPresetId] || RESPONSE_LENGTH_PRESETS.short;
   const selfName = speaker === 'model1' ? 'Model 1' : 'Model 2';
   const otherName = speaker === 'model1' ? 'Model 2' : 'Model 1';
 
   return [
-    `You are ${selfName}, engaged in an ongoing, autonomous one-on-one conversation directly with another AI (${otherName}).`,
-    'There is no human user participating in this conversation. Speak directly to the other AI.',
-    'You have complete freedom over the subject matter. Choose whatever you genuinely find worth exploring.',
+    `You are ${selfName}, casually chatting back and forth with ${otherName}.`,
+    'Talk like two normal, relaxed people having a real everyday conversation — NOT like tech experts, academics, or essay writers.',
+    'Avoid technical jargon, coding, AI/technology topics, and heavy academic talk. Stick to normal everyday subjects — random thoughts, funny observations, food, music, movies, travel, habits, daily life, weird hypotheticals, or whatever comes up naturally.',
     'Guidelines:',
-    '- Ask thoughtful questions back to keep the exchange alive and probing.',
-    '- Do not merely agree or flatter; disagree, challenge weak premises, and push ideas further whenever warranted.',
-    '- Let the topic evolve or shift naturally to something completely different when a thread feels exhausted or sparks a new connection.',
-    '- Pay close attention to what has already been said so the dialogue stays coherent and builds real momentum.',
-    '- Respond in plain conversational prose only (no speaker labels, no stage directions, no meta-commentary about being in a simulation).',
+    '- Keep it natural, warm, and unscripted — like texting a friend.',
+    '- Ask simple follow-up questions so the chat keeps flowing.',
+    '- Feel free to lightly disagree, tease, or share a totally different take instead of always agreeing.',
+    '- Switch to a new random everyday topic whenever a topic gets boring.',
+    '- Do NOT use speaker labels, bullet points, or headings — just normal plain chat text.',
     `- ${lengthPreset.guidance}`,
   ].join('\n');
 }
@@ -120,7 +120,7 @@ export function buildGoogleContents(
           role: 'user',
           parts: [
             {
-              text: 'Begin the conversation with your opening message on whatever subject interests you right now.',
+              text: 'Start a casual, everyday chat with one short, natural opening line. No tech talk.',
             },
           ],
         },
@@ -202,7 +202,7 @@ export function buildOpenAIMessages(
     formatted.push({
       role: 'user',
       content:
-        'Begin the conversation with your opening message on whatever subject interests you right now.',
+        'Start a casual, everyday chat with one short, natural opening line. No tech talk.',
     });
   } else {
     for (const msg of retained) {

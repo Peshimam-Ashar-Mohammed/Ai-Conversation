@@ -34,12 +34,12 @@ Everything stays visible on **one single page** with just **Model 1** and **Mode
 - **Groq (`gsk_…`)** — calls `api.groq.com/openai/v1/chat/completions`.
 - **OpenRouter (`sk-or-…`)** — calls `openrouter.ai/api/v1/chat/completions`.
 - **OpenAI (`sk-…`)** — calls `api.openai.com/v1/chat/completions`.
-- **Reply Length** — `Concise` (160 tokens), `Balanced` (320 tokens), or `Expanded` (640 tokens).
+- **Reply Length** — Defaults to `Short` (90 tokens) to keep messages quick and avoid rate limits, plus `Normal` (160 tokens) and `Longer` (280 tokens).
 
 ## Safeguards Built In
 
 - In-flight mutex (`inFlightRef`), run generation ID, and `AbortController` prevent duplicate simultaneous API calls and discard stale responses after Pause/Reset.
-- Context window trimming keeps up to 24 recent messages / ~6,000 estimated tokens while preserving valid alternating roles for both providers.
+- Context window trimming keeps up to 14 recent messages / ~1,800 estimated tokens to minimize token usage and reduce rate-limit errors.
 - Disables hidden thinking tokens on `gemini-2.5-flash*` so short replies aren't consumed by reasoning overhead.
 - Explicit error reporting for HTTP 429 rate limits (including `Retry-After`), invalid API keys, missing models, safety blocks, empty outputs, and browser CORS/network blocks.
 - Never fabricates responses and never silently stops.

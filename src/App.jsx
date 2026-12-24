@@ -10,7 +10,7 @@ export default function App() {
   // Strictly in-memory only — never hardcoded, committed, or persisted to localStorage/sessionStorage.
   const [model1Key, setModel1Key] = useState('');
   const [model2Key, setModel2Key] = useState('');
-  const [lengthPreset, setLengthPreset] = useState('medium');
+  const [lengthPreset, setLengthPreset] = useState('short');
   const [speedId, setSpeedId] = useState('1x');
 
   const speedPreset =
